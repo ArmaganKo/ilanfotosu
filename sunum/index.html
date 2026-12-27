@@ -412,6 +412,7 @@ hr.sep{border:0;border-top:1px solid var(--cizgi);margin:14px 0}
     <div>Armağan Kocabaş — İstanbul lüks konut uzmanı, RE/MAX Eksen</div>
     <div>&copy; <span id="yil"></span> Armağan Kocabaş. Tüm hakları saklıdır.</div>
     <div id="ziyaret" hidden></div>
+    <div>Ziyaret sayısı Abacus adlı dış serviste tutulur. Sayım sırasında IP adresiniz bu servise ulaşır; dosyalarınız ve yazdıklarınız gönderilmez.</div>
   </div>
 </footer>
 </div>
@@ -950,6 +951,8 @@ bilgiYukle().then(()=>fontlar).then(()=>{etiketler();renderTemplates();draw();})
     if(!y.ok || !Number.isFinite(v)) return;
     if(!sayildi) try{ localStorage.setItem('ziyaret-gunu', gun); }catch(e){}
     const k = document.getElementById('ziyaret');
+    /* 1.000'e kadar gizli. Güncel sayıyı görmek için adresin sonuna ?sayac yazın. */
+    if(v < 1000 && !new URLSearchParams(location.search).has('sayac')) return;
     k.textContent = 'Toplam ziyaret: ' + v.toLocaleString('tr-TR'); k.hidden = false;
   }catch(e){}
 })();
