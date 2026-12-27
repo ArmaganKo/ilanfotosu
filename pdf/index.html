@@ -211,8 +211,6 @@ footer a{color:var(--yesil-koyu)}
     <a href="https://www.armagankocabas.com" class="site">www.armagankocabas.com</a>
     <div>Armağan Kocabaş — İstanbul lüks konut uzmanı, RE/MAX Eksen</div>
     <div>&copy; <span id="yil"></span> Armağan Kocabaş. Tüm hakları saklıdır.</div>
-    <div id="ziyaret" hidden></div>
-    <div>Ziyaret sayısı Abacus adlı dış serviste tutulur. Sayım sırasında IP adresiniz bu servise ulaşır; dosyalarınız ve yazdıklarınız gönderilmez.</div>
   </div>
 </footer>
 
@@ -378,26 +376,6 @@ function sonucEkle(f, blob){
   });
   d.appendChild(b);
 }
-</script>
-<script>
-/* Ziyaret sayacı: üç sayfa aynı sayacı kullanır, bir tarayıcı günde bir kez sayılır.
-   Dosya ya da form bilgisi gönderilmez. Servis yanıt vermezse satır hiç görünmez. */
-(async () => {
-  if(!/(^|\.)ilanfotosu\.com$/.test(location.hostname)) return;
-  const gun = new Date().toLocaleDateString('sv'), adres = 'https://abacus.jasoncameron.dev/';
-  let sayildi = false;
-  try{ sayildi = localStorage.getItem('ziyaret-gunu') === gun; }catch(e){}
-  try{
-    const y = await fetch(adres + (sayildi ? 'get' : 'hit') + '/ilanfotosu.com/ziyaret', { cache:'no-store', referrerPolicy:'no-referrer' });
-    const v = (await y.json()).value;
-    if(!y.ok || !Number.isFinite(v)) return;
-    if(!sayildi) try{ localStorage.setItem('ziyaret-gunu', gun); }catch(e){}
-    const k = document.getElementById('ziyaret');
-    /* 1.000'e kadar gizli. Güncel sayıyı görmek için adresin sonuna ?sayac yazın. */
-    if(v < 1000 && !new URLSearchParams(location.search).has('sayac')) return;
-    k.textContent = 'Toplam ziyaret: ' + v.toLocaleString('tr-TR'); k.hidden = false;
-  }catch(e){}
-})();
 </script>
 </body>
 </html>
