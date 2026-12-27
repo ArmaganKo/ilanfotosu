@@ -9,11 +9,12 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../favicon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#2C6355">
+<link rel="canonical" href="https://ilanfotosu.com/pdf/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ilanfotosu.com/pdf/">
 <meta property="og:title" content="PDF Küçültme — tapu ve ruhsat belgelerini sıkıştır">
 <meta property="og:description" content="Taranmış emlak belgelerini küçültün. Tarayıcınızda çalışır, belge sunucuya yüklenmez.">
-<meta property="og:image" content="https://ilanfotosu.com/logo.png">
+<meta property="og:image" content="https://ilanfotosu.com/og.png">
 <style>
 :root{
   --yesil:#3B8574; --yesil-koyu:#2C6355; --yesil-acik:#E8F1EE;
@@ -153,7 +154,8 @@ footer a{color:var(--yesil-koyu)}
 
 <div class="adim gizli" id="a-sonuc">
   <div class="adim-bas"><div class="adim-no">3</div><h2>İndirin</h2></div>
-  <div id="durum"></div>
+  <div id="durum" role="status"></div>
+  <button class="gizli" id="b-tekrar" style="width:100%;margin-bottom:10px">Yeni ayarla tekrar küçült</button>
   <div id="liste"></div>
 </div>
 
@@ -167,7 +169,7 @@ footer a{color:var(--yesil-koyu)}
   E-posta eklerinin çoğu 20-25 MB ile sınırlıdır, portalların belge yükleme alanları
   ise çok daha düşük sınırlar koyar.</p>
   <p>Bu araç sayfaları ilan ve belge paylaşımı için yeterli çözünürlüğe indirip yeniden
-  kaydeder. Tapu PDF küçültme işlemi çoğu belgede boyutu onda birine düşürür.</p>
+  kaydeder. Tapu PDF küçültme sonucu belgeye göre değişir; ne kadar küçüldüğünü indirmeden önce ekranda görürsünüz.</p>
 </details>
 
 <details>
@@ -217,6 +219,7 @@ footer a{color:var(--yesil-koyu)}
 <script>
 const $ = id => document.getElementById(id);
 $('yil').textContent = new Date().getFullYear();
+document.querySelector('#serit-ag .burada').scrollIntoView({inline:'center',block:'nearest'});
 
 const AYAR = {
   kucuk:    { dpi: 96,  kalite: 0.58 },
@@ -244,7 +247,8 @@ async function kutuphaneler(){
   if(!jspdfHazir){
     jspdfHazir = betikYukle('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
   }
-  await Promise.all([pdfHazir, jspdfHazir]);
+  try{ await Promise.all([pdfHazir, jspdfHazir]); }
+  catch(e){ pdfHazir = jspdfHazir = null; throw e; }   // bağlantı gelince tekrar denenebilsin
 }
 
 function boyut(b){
@@ -308,62 +312,69 @@ async function kucult(dosya, ayar, griMi, bildir){
   return cikti.output('blob');
 }
 
+let sonDosyalar = [], calisiyor = false;
+['seviye','gri'].forEach(i => $(i).addEventListener('change', () => {
+  if(sonDosyalar.length) $('b-tekrar').classList.remove('gizli');
+}));
+$('b-tekrar').addEventListener('click', () => isle(sonDosyalar));
+
 async function isle(dosyalar){
   const liste = [...dosyalar].filter(f => /pdf$/i.test(f.name) || f.type === 'application/pdf');
-  if(!liste.length) return;
-
   $('a-sonuc').classList.remove('gizli');
+  if(!liste.length){ $('durum').textContent = 'PDF dosyası seçmediniz.'; return; }
+  if(calisiyor){ $('durum').textContent = 'Önceki belge bitsin, sonra tekrar ekleyin.'; return; }
+  calisiyor = true; sonDosyalar = liste;
+  $('b-tekrar').classList.add('gizli'); $('liste').innerHTML = '';
   $('durum').textContent = 'Hazırlanıyor…';
   try{
     await kutuphaneler();
+    const ayar = AYAR[$('seviye').value], griMi = $('gri').checked;
+    for(const f of liste){
+      $('durum').textContent = f.name + ' açılıyor…';
+      try{
+        const blob = await kucult(f, ayar, griMi,
+          (s, t) => $('durum').textContent = f.name + ' — sayfa ' + s + ' / ' + t);
+        sonucEkle(f, blob);
+      }catch(err){
+        console.warn(err);
+        sonucKutu(f.name, err && err.name === 'PasswordException'
+          ? 'Bu PDF şifreli. Şifresini kaldırıp tekrar deneyin.'
+          : 'Bu dosya açılamadı. Bozuk bir PDF olabilir.');
+      }
+    }
+    $('durum').textContent = 'Bitti. Boyut ya da kalite uymadıysa yukarıdan ayarı değiştirip tekrar küçültebilirsiniz.';
   }catch(err){
     console.warn(err);
-    $('durum').textContent = 'PDF motoru yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.';
-    return;
+    $('durum').textContent = 'PDF motoru yüklenemedi. İnternet bağlantınızı kontrol edip belgeyi tekrar ekleyin.';
   }
-
-  const ayar = AYAR[$('seviye').value];
-  const griMi = $('gri').checked;
-
-  for(const f of liste){
-    $('durum').textContent = f.name + ' açılıyor…';
-    try{
-      const blob = await kucult(f, ayar, griMi,
-        (s, t) => $('durum').textContent = f.name + ' — sayfa ' + s + ' / ' + t);
-      sonucEkle(f, blob);
-    }catch(err){
-      console.warn(err);
-      const d = document.createElement('div');
-      d.className = 'sonuc';
-      d.innerHTML = '<div class="ad">' + f.name + '</div>' +
-        '<div class="olcu">Bu dosya açılamadı. Şifreli ya da bozuk bir PDF olabilir.</div>';
-      $('liste').appendChild(d);
-    }
-  }
-  $('durum').textContent = 'Bitti.';
+  calisiyor = false;
 }
 
+function sonucKutu(ad, aciklama){
+  const d = document.createElement('div'); d.className = 'sonuc';
+  const a = document.createElement('div'); a.className = 'ad'; a.textContent = ad;
+  const o = document.createElement('div'); o.className = 'olcu'; o.textContent = aciklama;
+  d.append(a, o); $('liste').appendChild(d);
+  return d;
+}
 function sonucEkle(f, blob){
-  const kazanc = Math.max(0, Math.round((1 - blob.size/f.size) * 100));
+  if(blob.size >= f.size*0.97){           // işe yaramadıysa büyüyen dosyayı vermeyelim
+    sonucKutu(f.name, 'Bu belge zaten küçük (' + boyut(f.size) + '). Bu ayarla daha fazla küçülmüyor, özgün dosyanızı kullanın.');
+    return;
+  }
   const ad = f.name.replace(/\.pdf$/i, '') + '-kucuk.pdf';
-  const d = document.createElement('div');
-  d.className = 'sonuc';
-  d.innerHTML =
-    '<div class="ad">' + ad + '</div>' +
-    '<div class="olcu">' + boyut(f.size) + ' → ' + boyut(blob.size) +
-    ' <span class="kazanc">%' + kazanc + ' küçüldü</span></div>';
-  const b = document.createElement('button');
-  b.className = 'ana';
-  b.textContent = 'İndir';
+  const d = sonucKutu(ad, boyut(f.size) + ' → ' + boyut(blob.size) + ' ');
+  const k = document.createElement('span'); k.className = 'kazanc';
+  k.textContent = '%' + Math.round((1 - blob.size/f.size)*100) + ' küçüldü';
+  d.lastChild.appendChild(k);
+  const b = document.createElement('button'); b.className = 'ana'; b.textContent = 'İndir';
   b.addEventListener('click', () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = ad;
+    a.href = URL.createObjectURL(blob); a.download = ad;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   });
   d.appendChild(b);
-  $('liste').appendChild(d);
 }
 </script>
 </body>

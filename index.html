@@ -9,11 +9,12 @@
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#2C6355">
+<link rel="canonical" href="https://ilanfotosu.com/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ilanfotosu.com/">
 <meta property="og:title" content="İlan Fotosu — ilan fotoğrafı hazırlama aracı">
 <meta property="og:description" content="İlan fotoğraflarını portal ölçüsüne kırpın, plaka ve yüzleri kapatın, dosya boyutunu küçültün, konum bilgisini silin. Ücretsiz ve üyeliksiz.">
-<meta property="og:image" content="https://ilanfotosu.com/logo.png">
+<meta property="og:image" content="https://ilanfotosu.com/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
 :root{
@@ -76,7 +77,7 @@ select:focus,input:focus{outline:2px solid var(--yesil);outline-offset:1px;borde
 .kucuk .isaret{position:absolute;right:3px;top:3px;background:var(--yesil);color:#fff;
   font-size:11px;border-radius:5px;padding:1px 4px}
 
-#tuval{width:100%;display:block;border-radius:12px;background:var(--gri);touch-action:none}
+#tuval{max-width:100%;display:block;margin:0 auto;border-radius:12px;background:var(--gri);touch-action:none}
 .arac{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .arac button{flex:1 1 auto;min-width:104px}
 
@@ -117,8 +118,19 @@ footer a{color:var(--yesil-koyu)}
 .telif{margin-top:16px;padding-top:14px;border-top:1px solid var(--cizgi);
   font-size:12.5px;line-height:1.7}
 .telif a.site{font-weight:700;font-size:14px}
+.serit-arac{display:flex;gap:8px;flex-wrap:wrap}
+.serit-arac button{padding:8px 12px;font-size:13px}
+#sonuc{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+#sonuc a{display:block;text-decoration:none;color:var(--soluk);font-size:12px;border:1px solid var(--cizgi);
+  border-radius:11px;overflow:hidden;background:#fff}
+#sonuc img{display:block;width:100%;height:92px;object-fit:cover}
+#sonuc span{display:block;padding:6px 8px}
+#hata{font-size:13.5px;color:#9A3B35;margin-top:8px}
 .gizli{display:none !important}
 </style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"İlan Fotosu","url":"https://ilanfotosu.com/","applicationCategory":"MultimediaApplication","operatingSystem":"Web","inLanguage":"tr","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"author":{"@type":"Person","name":"Armağan Kocabaş","url":"https://www.armagankocabas.com"}}
+</script>
 </head>
 <body>
 
@@ -149,7 +161,14 @@ footer a{color:var(--yesil-koyu)}
     <p><b>Fotoğrafları buraya bırakın</b>ya da dokunup galeriden seçin. Aynı anda birden fazla seçebilirsiniz. iPhone'un HEIC dosyaları da açılır.</p>
   </div>
   <input type="file" id="dosya" accept="image/*,.heic,.heif" multiple class="gizli">
+  <div id="hata" role="status"></div>
   <div class="serit" id="serit"></div>
+  <div class="serit-arac gizli" id="serit-arac">
+    <button id="b-one" class="sade">◀ Öne al</button>
+    <button id="b-arkaya" class="sade">Arkaya al ▶</button>
+    <button id="b-kapak" class="sade">Kapak yap</button>
+    <button id="b-kaldir" class="sade">Bu fotoğrafı kaldır</button>
+  </div>
 </div>
 
 <div class="adim" id="a-ayar">
@@ -208,26 +227,33 @@ footer a{color:var(--yesil-koyu)}
     </div>
 
     <div class="arac">
+      <button id="b-isik" class="sade">Karanlık fotoğrafları aydınlat</button>
+    </div>
+    <div class="arac">
       <button id="m-kadraj" class="aktif">Kadrajı kaydır</button>
-      <button id="m-bulanik">Bulanıklaştır</button>
+      <button id="m-bulanik">Fırçayla kapat</button>
+      <button id="m-kutu">Kutuyla kapat</button>
       <button id="b-yuz" class="sade">Yüzleri bul</button>
       <button id="b-plaka" class="sade">Plakaları bul</button>
       <button id="b-geri" class="sade">Geri al</button>
       <button id="b-hepsi" class="sade">Ayarı hepsine uygula</button>
     </div>
-    <p class="ipuc" id="ipuc">Parmağınızı sürükleyerek kadrajı kaydırın. Bulanıklaştırmak için önce "Bulanıklaştır" düğmesine basın.</p>
+    <p class="ipuc" id="ipuc">Çerçeveyi sürükleyerek kadrajı ayarlayın. Plaka ya da yüz kapatmak için "Kutuyla kapat"a basın.</p>
   </div>
 </div>
 
 <div class="adim gizli" id="a-indir">
   <div class="adim-bas"><div class="adim-no">4</div><h2>İndirin</h2></div>
-  <button class="ana" id="b-indir">Hepsini zip olarak indir</button>
-  <button class="ana" id="b-telefon" style="background:#fff;color:var(--yesil-koyu)">Fotoğrafları tek tek indir</button>
-  <div id="durum"></div>
+  <button class="ana" id="b-telefon">Fotoğrafları indir</button>
+  <button class="ana gizli" id="b-galeri">Galeriye kaydet</button>
+  <button id="b-indir" class="sade" style="width:100%">Tek zip dosyası olarak indir</button>
+  <div id="durum" role="status"></div>
+  <div id="sonuc"></div>
   <div id="bitti" class="gizli">
     <b>Fotoğraflar hazır.</b>
     İlanı tamamlamak için kat planı da eklemek ister misiniz? Ölçüleri girin,
     <a href="https://3dkatplan.com">3dkatplan.com</a> ilana koyacağınız 3 boyutlu kat planını üretsin.
+    Instagram paylaşımı için de <a href="/sunum/">portföy sunumu</a> hazırlayabilirsiniz.
   </div>
 </div>
 
@@ -236,11 +262,11 @@ footer a{color:var(--yesil-koyu)}
 <details>
   <summary>Nasıl kullanılır?</summary>
   <ol>
-    <li>Fotoğrafları ekleyin. Şeritteki küçük görsellere dokunarak aralarında geçiş yapar, basılı tutup sürükleyerek sıralarını değiştirirsiniz. Baştaki fotoğraf kapak olur; dosya adlarındaki numaralar da bu sıraya göre verilir.</li>
+    <li>Fotoğrafları ekleyin. Şeritteki küçük görsellere dokunarak aralarında geçiş yapar, "Öne al", "Arkaya al" ve "Kapak yap" düğmeleriyle sıralarını değiştirirsiniz. Bilgisayarda sürükleyerek de sıralanır. Baştaki fotoğraf kapak olur; dosya adlarındaki numaralar da bu sıraya göre verilir.</li>
     <li>Oranı seçin. Portallar yatay fotoğrafı sever; 4:3 çoğu ilan sitesinde kırpılmadan görünür.</li>
-    <li>Kadrajı parmağınızla kaydırın, gerekirse yakınlaştırın. Oda loşsa aydınlık çubuğunu biraz sağa çekin. "Bulanıklaştır" moduna geçip yüzün ya da plakanın üstünden geçin.</li>
+    <li>Kadrajı parmağınızla kaydırın, gerekirse yakınlaştırın. Oda loşsa aydınlık çubuğunu sağa çekin ya da "Karanlık fotoğrafları aydınlat"a basın. Plaka ve yüz için "Kutuyla kapat"ı seçip üstüne bir kutu çizin.</li>
     <li>Aynı evin fotoğrafları benzer çekildiği için bir tanesinin kadrajını ve aydınlığını ayarlayıp "Ayarı hepsine uygula" demek çoğu zaman yeterli olur.</li>
-    <li>Hepsini tek zip dosyası olarak indirin ya da fotoğrafları tek tek indirin.</li>
+    <li>Fotoğrafları indirin. iPhone ve iPad'de hazırlandıktan sonra çıkan "Galeriye kaydet" düğmesiyle doğrudan galeriye kaydedersiniz.</li>
   </ol>
   <p>Hiçbir fotoğraf sunucuya yüklenmez. Tüm işlem kendi tarayıcınızda yapılır, sayfayı kapattığınızda hiçbir iz kalmaz.</p>
 </details>
@@ -263,7 +289,7 @@ footer a{color:var(--yesil-koyu)}
   görünmesi hem rahatsız edici hem gereksiz risktir. Bu araçta üç yolu var:
   "Yüzleri bul" düğmesi fotoğraftaki yüzleri arayıp üstlerini kapatır,
   "Plakaları bul" düğmesi plaka görünümlü dikdörtgenleri işaretler,
-  "Bulanıklaştır" modunda ise parmağınızı gezdirdiğiniz her yer bulanıklaşır.</p>
+  "Kutuyla kapat" ve "Fırçayla kapat" ile de istediğiniz yeri kendiniz kapatırsınız.</p>
   <p>Otomatik aramaların ikisi de kesin sonuç vermez; kaçırabilir, fazladan yer de
   işaretleyebilir. Bu yüzden işaretlenen yerleri gözden geçirin, gereksizini
   "Geri al" ile kaldırın, atlananı elle kapatın. Plaka kapatma ve yüz sansürleme
@@ -317,10 +343,13 @@ footer a{color:var(--yesil-koyu)}
 
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 $('yil').textContent = new Date().getFullYear();
+document.querySelector('#serit-ag .burada').scrollIntoView({inline:'center',block:'nearest'});
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const EN_BUYUK = 3200;   // telefon belleği dolmasın diye fotoğraf bu uzun kenara indirilerek tutulur
 const foto = [];
 let aktif = -1;
 let mod = 'kadraj';
@@ -329,7 +358,8 @@ let heicHazir = null;
 
 /* ---------- dosya alma ---------- */
 $('birak').addEventListener('click', () => $('dosya').click());
-$('dosya').addEventListener('change', e => ekle(e.target.files));
+$('dosya').addEventListener('change', e => { const l = [...e.target.files]; e.target.value = ''; ekle(l); });
+['dragover','drop'].forEach(t => window.addEventListener(t, e => e.preventDefault()));
 ['dragenter','dragover'].forEach(t => $('birak').addEventListener(t, e => {
   e.preventDefault(); $('birak').classList.add('uzerinde');
 }));
@@ -357,25 +387,63 @@ async function heicCevir(f){
   return Array.isArray(blob) ? blob[0] : blob;
 }
 
-async function ekle(list){
-  const dizi = [...list];
-  if(dizi.some(heicMi)) $('birak').querySelector('b').textContent = 'HEIC dosyaları dönüştürülüyor…';
-  for(const f of dizi){
-    if(!f.type.startsWith('image/') && !heicMi(f)) continue;
-    try{
-      const kaynak = heicMi(f) ? await heicCevir(f) : f;
-      const bit = await createImageBitmap(kaynak, { imageOrientation:'from-image' });
-      foto.push({ ad:f.name, bit, cx:bit.width/2, cy:bit.height/2, zoom:1, isik:100, lekeler:[] });
-    }catch(err){ console.warn('Okunamadı:', f.name, err); }
-  }
-  $('birak').querySelector('b').textContent = 'Fotoğrafları buraya bırakın';
-  if(foto.length){
-    if(aktif < 0) aktif = 0;
-    $('a-duzen').classList.remove('gizli');
-    $('a-indir').classList.remove('gizli');
-    seritCiz(); ciz(); ayarlariYukle();
-  }
+async function oku(f){
+  const ac = k => createImageBitmap(k, { imageOrientation:'from-image' });
+  let bit;
+  try{ bit = await ac(f); }                       // Safari HEIC dosyasını kendisi açar
+  catch(e){ if(!heicMi(f)) throw e; bit = await ac(await heicCevir(f)); }
+  const s = EN_BUYUK / Math.max(bit.width, bit.height);
+  if(s >= 1) return bit;
+  const c = document.createElement('canvas');
+  c.width = Math.round(bit.width*s); c.height = Math.round(bit.height*s);
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(bit, 0, 0, c.width, c.height);
+  bit.close();
+  return c;
 }
+
+async function ekle(list){
+  const dizi = [...list], bas = $('birak').querySelector('b'), acilmayan = [];
+  $('hata').textContent = '';
+  for(let i=0; i<dizi.length; i++){
+    const f = dizi[i];
+    bas.textContent = (i+1) + ' / ' + dizi.length + ' açılıyor' + (heicMi(f) ? ' (HEIC biraz sürebilir)…' : '…');
+    try{
+      if(f.type && !f.type.startsWith('image/') && !heicMi(f)) throw new Error('görsel değil');
+      const bit = await oku(f);
+      foto.push({ ad:f.name, bit, cx:bit.width/2, cy:bit.height/2, zoom:1, isik:100, lekeler:[] });
+    }catch(err){ console.warn('Okunamadı:', f.name, err); acilmayan.push(f.name); }
+  }
+  bas.textContent = 'Fotoğrafları buraya bırakın';
+  if(acilmayan.length) $('hata').textContent = 'Açılamayan dosya: ' + acilmayan.join(', ');
+  if(aktif < 0 && foto.length) aktif = 0;
+  yenile();
+}
+
+/* Hazırlanan çıktılar eskidi: ayar ya da fotoğraf değişti. */
+let hazir = null;
+function eskidi(){
+  if(!hazir) return;
+  hazir.forEach(x => URL.revokeObjectURL(x.url)); hazir = null;
+  $('sonuc').innerHTML = ''; $('durum').textContent = '';
+  $('b-galeri').classList.add('gizli'); $('bitti').classList.add('gizli');
+}
+function yenile(){
+  const bos = !foto.length;
+  ['a-duzen','a-indir','serit-arac'].forEach(i => $(i).classList.toggle('gizli', bos));
+  eskidi(); seritCiz(); ciz(); ayarlariYukle();
+}
+function tasi(yeni){
+  if(aktif < 0 || yeni < 0 || yeni >= foto.length) return;
+  foto.splice(yeni, 0, foto.splice(aktif, 1)[0]); aktif = yeni; yenile();
+}
+$('b-one').addEventListener('click', () => tasi(aktif-1));
+$('b-arkaya').addEventListener('click', () => tasi(aktif+1));
+$('b-kapak').addEventListener('click', () => tasi(0));
+$('b-kaldir').addEventListener('click', () => {
+  if(aktif < 0) return;
+  foto.splice(aktif, 1); aktif = Math.min(aktif, foto.length-1); yenile();
+});
 
 /* ---------- şerit ---------- */
 let surukle = null;
@@ -392,7 +460,7 @@ function seritCiz(){
     const s = Math.max(78/f.bit.width, 78/f.bit.height);
     const w = f.bit.width*s, h = f.bit.height*s;
     x.drawImage(f.bit, (78-w)/2, (78-h)/2, w, h);
-    const im = document.createElement('img'); im.src = c.toDataURL(); im.draggable = false;
+    const im = document.createElement('img'); im.src = c.toDataURL('image/jpeg', .8); im.alt = (i+1) + '. fotoğraf'; im.draggable = false;
     d.appendChild(im);
     const n = document.createElement('span'); n.className='no'; n.textContent = i+1;
     d.appendChild(n);
@@ -424,7 +492,7 @@ function seritCiz(){
         const yeni = [...$('serit').children].map(el => el._f);
         foto.length = 0; foto.push(...yeni);
         aktif = eskiAktif ? foto.indexOf(eskiAktif) : -1;
-        seritCiz();
+        eskidi(); seritCiz();
       } else {
         aktif = foto.indexOf(d._f);
         seritCiz(); ciz(); ayarlariYukle();
@@ -457,10 +525,58 @@ function kadraj(f){
   const y = Math.min(Math.max(f.cy - ch/2, 0), H - ch);
   return { x, y, w:cw, h:ch };
 }
-function filtre(f){
-  if(f.isik <= 100) return 'none';
-  const kontrast = 100 + (f.isik-100)*0.18;
-  return 'brightness(' + f.isik + '%) contrast(' + kontrast.toFixed(1) + '%)';
+
+/* ---------- aydınlatma ve kapatma ----------
+   Safari (iPhone, iPad) canvas "filter" özelliğini desteklemez: filter ile yapılan
+   bulanıklaştırma orada SESSİZCE hiç uygulanmaz. Bu yüzden ikisi de elle hesaplanır.
+   ctx.filter KULLANMAYIN. */
+function aydinlat(g, W, H, isik){
+  if(isik <= 100) return;
+  const us = 1/(1 + (isik-100)/50*0.9), tablo = new Uint8ClampedArray(256), oran = new Float32Array(256);
+  for(let i=0; i<256; i++){ tablo[i] = 255*Math.pow(i/255, us); oran[i] = i ? tablo[i]/i : 1; }
+  const d = g.getImageData(0, 0, W, H), p = d.data;
+  for(let i=0; i<p.length; i+=4){          // gölgeler açılır, pencere gibi parlak yerler patlamaz
+    const o = oran[(p[i]*0.299 + p[i+1]*0.587 + p[i+2]*0.114) | 0];
+    p[i]   = (tablo[p[i]]   + Math.min(255, p[i]*o))/2;
+    p[i+1] = (tablo[p[i+1]] + Math.min(255, p[i+1]*o))/2;
+    p[i+2] = (tablo[p[i+2]] + Math.min(255, p[i+2]*o))/2;
+  }
+  g.putImageData(d, 0, 0);
+}
+function kutusu(l){
+  return l.t === 'c' ? [l.x-l.r, l.y-l.r, l.x+l.r, l.y+l.r]
+    : [Math.min(l.x,l.x+l.w), Math.min(l.y,l.y+l.h), Math.max(l.x,l.x+l.w), Math.max(l.y,l.y+l.h)];
+}
+/* Her kapatma grubunu birkaç renk lekesine indirir. Piksel bilgisi atıldığı için
+   geri getirilemez; leke boyu kapatılan alana göre büyür, yakın plan plaka da okunmaz. */
+function kapat(g, f, k, s){
+  const gruplar = new Map();
+  f.lekeler.forEach(l => { if(!gruplar.has(l.g)) gruplar.set(l.g, []); gruplar.get(l.g).push(l); });
+  gruplar.forEach(ls => {
+    let [a,b,c,d] = [1e9,1e9,-1e9,-1e9];
+    ls.forEach(l => { const q = kutusu(l); a=Math.min(a,q[0]); b=Math.min(b,q[1]); c=Math.max(c,q[2]); d=Math.max(d,q[3]); });
+    a=Math.max(0,a); b=Math.max(0,b); c=Math.min(f.bit.width,c); d=Math.min(f.bit.height,d);
+    const w=c-a, h=d-b; if(w < 1 || h < 1) return;
+    const hucre = Math.max(Math.max(f.bit.width, f.bit.height)*0.025, Math.min(w,h)/3);
+    const kw = Math.max(2, Math.round(w/hucre)), kh = Math.max(2, Math.round(h/hucre));
+    let t = document.createElement('canvas'); t.width = kw*16; t.height = kh*16;
+    t.getContext('2d').drawImage(f.bit, a, b, w, h, 0, 0, t.width, t.height);
+    for(let i=0; i<4; i++){                 // yarı yarıya küçültme = gerçek ortalama
+      const y = document.createElement('canvas'); y.width = t.width/2; y.height = t.height/2;
+      y.getContext('2d').drawImage(t, 0, 0, y.width, y.height); t = y;
+    }
+    g.save(); g.beginPath();
+    ls.forEach(l => {
+      if(l.t === 'c'){ const x=(l.x-k.x)*s, y=(l.y-k.y)*s, r=l.r*s; g.moveTo(x+r, y); g.arc(x, y, r, 0, 7); }
+      else { const q = kutusu(l); g.rect((q[0]-k.x)*s, (q[1]-k.y)*s, (q[2]-q[0])*s, (q[3]-q[1])*s); }
+    });
+    g.clip();
+    [false, true].forEach(yumusak => {      // önce tam opak, sonra yumuşak geçişli
+      g.imageSmoothingEnabled = yumusak;
+      g.drawImage(t, (a-k.x)*s, (b-k.y)*s, w*s, h*s);
+    });
+    g.restore();
+  });
 }
 
 /* ---------- önizleme ---------- */
@@ -468,30 +584,16 @@ let olcek = 1;
 function ciz(){
   if(aktif < 0) return;
   const f = foto[aktif], c = $('tuval'), g = c.getContext('2d');
-  const en = Math.min(c.parentElement.clientWidth - 32, 680);
+  const st = getComputedStyle(c.parentElement);
+  const alan = c.parentElement.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+  const gor = Math.min(alan, window.innerHeight*0.7 * f.bit.width/f.bit.height);
+  const en = Math.round(gor * Math.min(2, window.devicePixelRatio || 1));
   olcek = en / f.bit.width;
   c.width = en; c.height = Math.round(f.bit.height * olcek);
-  g.clearRect(0,0,c.width,c.height);
-  g.filter = filtre(f);
+  c.style.width = gor + 'px';
   g.drawImage(f.bit, 0, 0, c.width, c.height);
-  g.filter = 'none';
-
-  if(f.lekeler.length){
-    const b = document.createElement('canvas');
-    b.width = c.width; b.height = c.height;
-    const bg = b.getContext('2d');
-    bg.filter = 'blur(' + Math.max(6, c.width*0.022) + 'px) ' + (filtre(f)==='none'?'':filtre(f));
-    bg.drawImage(f.bit, 0, 0, b.width, b.height);
-    g.save();
-    g.beginPath();
-    f.lekeler.forEach(l => {
-      if(l.t === 'c'){ g.moveTo((l.x+l.r)*olcek, l.y*olcek); g.arc(l.x*olcek, l.y*olcek, l.r*olcek, 0, 7); }
-      else g.rect(l.x*olcek, l.y*olcek, l.w*olcek, l.h*olcek);
-    });
-    g.clip();
-    g.drawImage(b, 0, 0);
-    g.restore();
-  }
+  kapat(g, f, {x:0, y:0}, olcek);
+  aydinlat(g, c.width, c.height, f.isik);
 
   const k = kadraj(f);
   g.fillStyle = 'rgba(34,48,44,.55)';
@@ -499,18 +601,34 @@ function ciz(){
   g.fillRect(0, (k.y+k.h)*olcek, c.width, c.height);
   g.fillRect(0, k.y*olcek, k.x*olcek, k.h*olcek);
   g.fillRect((k.x+k.w)*olcek, k.y*olcek, c.width, k.h*olcek);
-  g.strokeStyle = '#fff'; g.lineWidth = 2;
+  g.strokeStyle = '#fff'; g.lineWidth = 3;
   g.strokeRect(k.x*olcek+1, k.y*olcek+1, k.w*olcek-2, k.h*olcek-2);
 }
 window.addEventListener('resize', ciz);
-$('oran').addEventListener('change', ciz);
+$('oran').addEventListener('change', () => { eskidi(); ciz(); });
+['kenar','hedef','onek'].forEach(i => $(i).addEventListener('input', eskidi));
 $('zoom').addEventListener('input', e => {
   if(aktif<0) return;
-  foto[aktif].zoom = e.target.value/100; ciz();
+  foto[aktif].zoom = e.target.value/100; eskidi(); ciz();
 });
 $('isik').addEventListener('input', e => {
   if(aktif<0) return;
-  foto[aktif].isik = parseInt(e.target.value); ciz();
+  foto[aktif].isik = parseInt(e.target.value); eskidi(); ciz();
+});
+$('b-isik').addEventListener('click', () => {
+  let n = 0;
+  foto.forEach(f => {
+    const c = document.createElement('canvas'); c.width = c.height = 48;
+    const g = c.getContext('2d'); g.drawImage(f.bit, 0, 0, 48, 48);
+    const p = g.getImageData(0, 0, 48, 48).data; let t = 0;
+    for(let i=0; i<p.length; i+=4) t += p[i]*0.299 + p[i+1]*0.587 + p[i+2]*0.114;
+    const m = Math.max(.05, t/(48*48*255));
+    if(m > .42) return;
+    f.isik = Math.round(100 + Math.min(45, (Math.log(m)/Math.log(.5) - 1)/0.9*50)); n++;
+  });
+  eskidi(); ciz(); ayarlariYukle();
+  const b = $('b-isik'); b.textContent = n ? n + ' fotoğraf aydınlatıldı' : 'Karanlık fotoğraf yok';
+  setTimeout(() => { b.textContent = 'Karanlık fotoğrafları aydınlat'; }, 2500);
 });
 
 /* ---------- fare / parmak ---------- */
@@ -520,12 +638,15 @@ tuval.addEventListener('pointerdown', e => {
   if(aktif<0) return;
   basili = true; tuval.setPointerCapture(e.pointerId);
   const p = nokta(e); sonX = p.x; sonY = p.y;
-  if(mod === 'bulanik'){ yeniGrup(foto[aktif]); leke(p); }
+  eskidi();
+  if(mod === 'bulanik'){ yeniGrup(foto[aktif]); leke(p); ciz(); }
+  if(mod === 'kutu') foto[aktif].lekeler.push({ t:'r', g:yeniGrup(foto[aktif]), x:p.x, y:p.y, w:0, h:0 });
 });
 tuval.addEventListener('pointermove', e => {
   if(!basili || aktif<0) return;
   const p = nokta(e), f = foto[aktif];
   if(mod === 'bulanik'){ leke(p); }
+  else if(mod === 'kutu'){ const l = f.lekeler[f.lekeler.length-1]; l.w = p.x-l.x; l.h = p.y-l.y; }
   else {
     f.cx += (p.x - sonX); f.cy += (p.y - sonY);
     const k = kadraj(f);
@@ -534,7 +655,13 @@ tuval.addEventListener('pointermove', e => {
   sonX = p.x; sonY = p.y;
   ciz();
 });
-tuval.addEventListener('pointerup', () => { basili = false; seritCiz(); });
+tuval.addEventListener('pointerup', () => {
+  if(basili && mod === 'kutu'){            // yanlışlıkla dokunma: ufacık kutuyu at
+    const f = foto[aktif], l = f.lekeler[f.lekeler.length-1];
+    if(l && Math.min(Math.abs(l.w), Math.abs(l.h)) < f.bit.width*0.008) f.lekeler.pop();
+  }
+  basili = false; ciz(); seritCiz();
+});
 tuval.addEventListener('pointercancel', () => { basili = false; });
 
 function nokta(e){
@@ -556,15 +683,16 @@ function leke(p){
   f.lekeler.push({ t:'c', g:f.sonGrup, x:p.x, y:p.y, r });
 }
 
-$('m-kadraj').addEventListener('click', () => setMod('kadraj'));
-$('m-bulanik').addEventListener('click', () => setMod('bulanik'));
+['kadraj','bulanik','kutu'].forEach(m => $('m-'+m).addEventListener('click', () => setMod(m)));
+const IPUC = {
+  kadraj:'Çerçeveyi sürükleyerek kadrajı ayarlayın. Plaka ya da yüz kapatmak için "Kutuyla kapat"a basın.',
+  bulanik:'Kapatmak istediğiniz yerin üstünden geçin. Kadraja dönmek için "Kadrajı kaydır"a basın.',
+  kutu:'Plakanın ya da yüzün bir köşesinden çapraz köşesine sürükleyip kutu çizin.'
+};
 function setMod(m){
   mod = m;
-  $('m-kadraj').classList.toggle('aktif', m==='kadraj');
-  $('m-bulanik').classList.toggle('aktif', m==='bulanik');
-  $('ipuc').textContent = m==='bulanik'
-    ? 'Kapatmak istediğiniz yerin üstünden parmağınızı geçirin. Kadraja dönmek için "Kadrajı kaydır"a basın.'
-    : 'Parmağınızı sürükleyerek kadrajı kaydırın. Bulanıklaştırmak için önce "Bulanıklaştır" düğmesine basın.';
+  ['kadraj','bulanik','kutu'].forEach(x => $('m-'+x).classList.toggle('aktif', x===m));
+  $('ipuc').textContent = IPUC[m];
 }
 $('b-geri').addEventListener('click', () => {
   if(aktif<0) return;
@@ -572,7 +700,7 @@ $('b-geri').addEventListener('click', () => {
   if(!f.lekeler.length) return;
   const son = f.lekeler[f.lekeler.length-1].g;
   while(f.lekeler.length && f.lekeler[f.lekeler.length-1].g === son) f.lekeler.pop();
-  ciz(); seritCiz();
+  eskidi(); ciz(); seritCiz();
 });
 
 /* ---------- ayarı hepsine uygula ---------- */
@@ -586,6 +714,7 @@ $('b-hepsi').addEventListener('click', () => {
     const kk = kadraj(f);
     f.cx = kk.x + kk.w/2; f.cy = kk.y + kk.h/2;
   });
+  eskidi();
   const b = $('b-hepsi');
   b.textContent = (foto.length-1) + ' fotoğrafa uygulandı';
   setTimeout(() => { b.textContent = 'Ayarı hepsine uygula'; }, 2200);
@@ -609,18 +738,19 @@ $('b-yuz').addEventListener('click', async () => {
     c.width = f.bit.width; c.height = f.bit.height;
     c.getContext('2d').drawImage(f.bit, 0, 0);
     const r = dedektor.detect(c);
+    f.lekeler = f.lekeler.filter(l => l.oto !== 'yuz'); eskidi();   // ikinci basışta üst üste binmesin
     const bulunan = r.detections || [];
     bulunan.forEach(d => {
       const bb = d.boundingBox;
       const pay = Math.max(bb.width, bb.height) * 0.25;
-      f.lekeler.push({ t:'r', g:yeniGrup(f), x:bb.originX-pay, y:bb.originY-pay, w:bb.width+pay*2, h:bb.height+pay*2 });
+      f.lekeler.push({ t:'r', oto:'yuz', g:yeniGrup(f), x:bb.originX-pay, y:bb.originY-pay, w:bb.width+pay*2, h:bb.height+pay*2 });
     });
     ciz(); seritCiz();
     b.textContent = bulunan.length ? bulunan.length + ' yüz bulundu' : 'Yüz bulunamadı';
   }catch(err){
     console.warn(err);
     b.textContent = 'Otomatik arama açılmadı';
-    $('ipuc').textContent = 'Otomatik yüz araması bu cihazda çalışmadı. "Bulanıklaştır" moduyla elle kapatabilirsiniz.';
+    $('ipuc').textContent = 'Otomatik yüz araması bu cihazda çalışmadı. "Kutuyla kapat" ile elle kapatabilirsiniz.';
   }
   setTimeout(()=>{ b.textContent='Yüzleri bul'; b.disabled=false; }, 2500);
 });
@@ -732,108 +862,114 @@ $('b-plaka').addEventListener('click', () => {
     const f = foto[aktif];
     let bulunan = [];
     try{ bulunan = plakaAday(f.bit); }catch(err){ console.warn(err); }
+    f.lekeler = f.lekeler.filter(l => l.oto !== 'plaka'); eskidi();
     bulunan.forEach(p => {
       const pay = p.h * 0.35;
-      f.lekeler.push({ t:'r', g:yeniGrup(f), x:p.x-pay, y:p.y-pay, w:p.w+pay*2, h:p.h+pay*2 });
+      f.lekeler.push({ t:'r', oto:'plaka', g:yeniGrup(f), x:p.x-pay, y:p.y-pay, w:p.w+pay*2, h:p.h+pay*2 });
     });
     ciz(); seritCiz();
     b.textContent = bulunan.length ? bulunan.length + ' aday işaretlendi' : 'Plaka bulunamadı';
-    if(!bulunan.length) $('ipuc').textContent = 'Plaka bulunamadı. "Bulanıklaştır" moduyla elle kapatabilirsiniz.';
+    if(bulunan.length) $('ipuc').textContent = 'Kapatılan yerleri kontrol edin. Gereksizse "Geri al", atladıysa "Kutuyla kapat".';
+    if(!bulunan.length) $('ipuc').textContent = 'Plaka bulunamadı. "Kutuyla kapat" ile elle kapatabilirsiniz.';
     setTimeout(() => { b.textContent = 'Plakaları bul'; b.disabled = false; }, 2500);
   }, 30);
 });
 
 /* ---------- üretim ---------- */
 async function uret(f){
-  const k = kadraj(f);
-  const uzun = parseInt($('kenar').value);
-  const s = uzun / Math.max(k.w, k.h);
-  const W = Math.round(k.w*s), H = Math.round(k.h*s);
-
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const k = kadraj(f), ham = Math.max(k.w, k.h);
+  const uzun = Math.min(parseInt($('kenar').value), Math.round(ham));   // küçük fotoğraf şişirilmez
+  const s = uzun / ham;
+  let c = document.createElement('canvas');
+  c.width = Math.round(k.w*s); c.height = Math.round(k.h*s);
   const g = c.getContext('2d');
   g.imageSmoothingQuality = 'high';
-  g.filter = filtre(f);
-  g.drawImage(f.bit, k.x, k.y, k.w, k.h, 0, 0, W, H);
-  g.filter = 'none';
+  g.drawImage(f.bit, k.x, k.y, k.w, k.h, 0, 0, c.width, c.height);
+  kapat(g, f, k, s);
+  aydinlat(g, c.width, c.height, f.isik);
 
-  if(f.lekeler.length){
-    const b = document.createElement('canvas'); b.width = W; b.height = H;
-    const bg = b.getContext('2d');
-    bg.filter = 'blur(' + Math.max(8, W*0.025) + 'px) ' + (filtre(f)==='none'?'':filtre(f));
-    bg.drawImage(f.bit, k.x, k.y, k.w, k.h, 0, 0, W, H);
-    g.save(); g.beginPath();
-    f.lekeler.forEach(l => {
-      if(l.t === 'c'){
-        const x=(l.x-k.x)*s, y=(l.y-k.y)*s, r=l.r*s;
-        g.moveTo(x+r, y); g.arc(x, y, r, 0, 7);
-      } else {
-        g.rect((l.x-k.x)*s, (l.y-k.y)*s, l.w*s, l.h*s);
-      }
-    });
-    g.clip(); g.drawImage(b, 0, 0); g.restore();
+  const hedef = Math.max(50, parseInt($('hedef').value) || 500) * 1024;
+  const kaydet = q => new Promise(res => c.toBlob(res, 'image/jpeg', q));
+  for(let tur=0; ; tur++){
+    let blob = await kaydet(.92);
+    if(blob.size <= hedef) return blob;
+    let alt = .5, ust = .92, iyi = null;
+    for(let i=0; i<6; i++){
+      const q = (alt+ust)/2; blob = await kaydet(q);
+      if(blob.size > hedef) ust = q; else { iyi = blob; alt = q; }
+    }
+    if(iyi || tur >= 8) return iyi || blob;
+    const y = document.createElement('canvas');    // kalite yetmedi: ölçüyü de küçült
+    y.width = Math.round(c.width*.85); y.height = Math.round(c.height*.85);
+    const yg = y.getContext('2d'); yg.imageSmoothingQuality = 'high';
+    yg.drawImage(c, 0, 0, y.width, y.height); c = y;
   }
-
-  const hedef = parseInt($('hedef').value) * 1024;
-  let alt = 0.4, ust = 0.94, iyi = null;
-  for(let i=0; i<7; i++){
-    const q = (alt+ust)/2;
-    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', q));
-    if(blob.size > hedef){ ust = q; } else { iyi = blob; alt = q; }
-  }
-  return iyi || await new Promise(res => c.toBlob(res, 'image/jpeg', 0.4));
 }
 
+const sadeAd = m => m.toLocaleLowerCase("tr").replace(/[çğıöşüâîû]/g, h => "cgiosuaiu"["çğıöşüâîû".indexOf(h)]);
 function onekAl(){
-  return ($('onek').value || 'ilan').trim().replace(/[^\wçğıöşüÇĞİÖŞÜ-]/g,'-');
+  return sadeAd(($('onek').value || 'ilan').trim()).replace(/[^\w-]+/g,'-');
 }
 async function hepsiniUret(){
+  if(hazir) return hazir;
   const onek = onekAl(), cikti = [];
   for(let i=0;i<foto.length;i++){
     $('durum').textContent = (i+1) + ' / ' + foto.length + ' hazırlanıyor…';
     const blob = await uret(foto[i]);
-    cikti.push({ ad: onek + '-' + String(i+1).padStart(2,'0') + '.jpg', blob });
+    cikti.push({ ad: onek + '-' + String(i+1).padStart(2,'0') + '.jpg', blob, url: URL.createObjectURL(blob) });
   }
+  hazir = cikti;
+  $('sonuc').innerHTML = '';
+  cikti.forEach(x => {
+    const a = document.createElement('a'); a.href = x.url; a.download = x.ad;
+    const im = document.createElement('img'); im.src = x.url; im.alt = x.ad;
+    const y = document.createElement('span'); y.textContent = x.ad + ' · ' + Math.round(x.blob.size/1024) + ' KB';
+    a.append(im, y); $('sonuc').appendChild(a);
+  });
   return cikti;
 }
-
-$('b-indir').addEventListener('click', async () => {
+function indir(url, ad){
+  const a = document.createElement('a'); a.href = url; a.download = ad;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+async function calistir(dugme, is){
   if(!foto.length) return;
-  const b = $('b-indir'); b.disabled = true;
+  dugme.disabled = true;
+  try{ await is(); }
+  catch(err){ console.warn(err); $('durum').textContent = 'Bir sorun oldu. Daha az fotoğrafla tekrar deneyin.'; }
+  dugme.disabled = false;
+}
+const dosyalar = l => l.map(x => new File([x.blob], x.ad, { type:'image/jpeg' }));
+
+/* iPhone çoklu indirmeyi engeller; orada paylaşım menüsündeki "Görselleri Kaydet" galeriye yazar.
+   Safari bu menüyü yalnızca yeni bir dokunuşla açtığı için önce hazırlanır, sonra düğme çıkar. */
+if(IOS){ $('b-telefon').textContent = 'Fotoğrafları hazırla'; $('b-indir').classList.add('gizli'); }
+$('b-telefon').addEventListener('click', () => calistir($('b-telefon'), async () => {
   const cikti = await hepsiniUret();
-  $('durum').textContent = 'Zip paketleniyor…';
+  if(IOS && navigator.canShare && navigator.canShare({ files:dosyalar(cikti) })){
+    $('b-galeri').classList.remove('gizli');
+    $('durum').textContent = cikti.length + ' fotoğraf hazır. "Galeriye kaydet"e basıp açılan menüden "Görselleri Kaydet"i seçin.';
+    return;
+  }
+  for(const x of cikti){ indir(x.url, x.ad); await new Promise(r => setTimeout(r, 400)); }
+  $('durum').textContent = cikti.length + ' fotoğraf indirildi. İnmeyen olursa aşağıdan tek tek dokunun.';
+  $('bitti').classList.remove('gizli');
+}));
+$('b-galeri').addEventListener('click', async () => {
+  if(!hazir) return;
+  try{ await navigator.share({ files:dosyalar(hazir) }); $('bitti').classList.remove('gizli'); }
+  catch(err){ if(err.name !== 'AbortError') $('durum').textContent = 'Menü açılmadı. Aşağıdaki fotoğraflara basılı tutup kaydedebilirsiniz.'; }
+});
+$('b-indir').addEventListener('click', () => calistir($('b-indir'), async () => {
+  const cikti = await hepsiniUret();
+  if(!window.JSZip) await betikYukle('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
   const zip = new JSZip();
   cikti.forEach(x => zip.file(x.ad, x.blob));
-  const paket = await zip.generateAsync({type:'blob'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(paket);
-  a.download = onekAl() + '-fotograflar.zip';
-  a.click();
-  URL.revokeObjectURL(a.href);
-  $('durum').textContent = foto.length + ' fotoğraf indirildi.';
+  const url = URL.createObjectURL(await zip.generateAsync({type:'blob'}));
+  indir(url, onekAl() + '-fotograflar.zip'); setTimeout(() => URL.revokeObjectURL(url), 10000);
+  $('durum').textContent = cikti.length + ' fotoğraf zip olarak indirildi.';
   $('bitti').classList.remove('gizli');
-  b.disabled = false;
-});
-
-$('b-telefon').addEventListener('click', async () => {
-  if(!foto.length) return;
-  const b = $('b-telefon'); b.disabled = true;
-  const cikti = await hepsiniUret();
-  $('durum').textContent = 'Dosyalar indiriliyor…';
-  for(const x of cikti){
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(x.blob);
-    a.download = x.ad;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    await new Promise(r => setTimeout(r, 400));
-  }
-  $('durum').textContent = cikti.length + ' fotoğraf indirildi.';
-  $('bitti').classList.remove('gizli');
-  b.disabled = false;
-});
+}));
 </script>
 </body>
 </html>
