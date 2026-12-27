@@ -411,6 +411,7 @@ hr.sep{border:0;border-top:1px solid var(--cizgi);margin:14px 0}
     <a href="https://www.armagankocabas.com" class="site">www.armagankocabas.com</a>
     <div>Armağan Kocabaş — İstanbul lüks konut uzmanı, RE/MAX Eksen</div>
     <div>&copy; <span id="yil"></span> Armağan Kocabaş. Tüm hakları saklıdır.</div>
+    <div id="ziyaret" hidden></div>
   </div>
 </footer>
 </div>
@@ -934,6 +935,24 @@ if(IOS) $("indirTum").textContent="Tüm sayfaları hazırla";
 const fontlar=Promise.all(["700 40px 'Sunum Serif'","500 40px 'Sunum Sans'","800 40px 'Sunum Sans'"].map(f=>document.fonts.load(f,"Aığşİ₺1"))).catch(()=>{});
 syncPages();
 bilgiYukle().then(()=>fontlar).then(()=>{etiketler();renderTemplates();draw();});
+</script>
+<script>
+/* Ziyaret sayacı: üç sayfa aynı sayacı kullanır, bir tarayıcı günde bir kez sayılır.
+   Dosya ya da form bilgisi gönderilmez. Servis yanıt vermezse satır hiç görünmez. */
+(async () => {
+  if(!/(^|\.)ilanfotosu\.com$/.test(location.hostname)) return;
+  const gun = new Date().toLocaleDateString('sv'), adres = 'https://abacus.jasoncameron.dev/';
+  let sayildi = false;
+  try{ sayildi = localStorage.getItem('ziyaret-gunu') === gun; }catch(e){}
+  try{
+    const y = await fetch(adres + (sayildi ? 'get' : 'hit') + '/ilanfotosu.com/ziyaret', { cache:'no-store', referrerPolicy:'no-referrer' });
+    const v = (await y.json()).value;
+    if(!y.ok || !Number.isFinite(v)) return;
+    if(!sayildi) try{ localStorage.setItem('ziyaret-gunu', gun); }catch(e){}
+    const k = document.getElementById('ziyaret');
+    k.textContent = 'Toplam ziyaret: ' + v.toLocaleString('tr-TR'); k.hidden = false;
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
